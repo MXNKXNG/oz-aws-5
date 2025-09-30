@@ -1,0 +1,41 @@
+name: Deploy To Dev S3 And Invalidate CloudFront
+
+on:
+  push:
+    branches:
+      - develop
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Use Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: ".nvmrc"
+          cache: "npm"
+
+      - name: Install deps
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          aws-region: ap-noutheast-2
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+
+      - name: S3 File Remove & Upload
+        run: |
+          aws s3 rm --recursive s3://${{ secrets.DEV_S3_BUCKET_NAME }}
+          aws s3 cp ./dist/ s3://${{ secrets.DEV_S3_BUCKET_NAME }} --recursive
+
+      - name: CF Invalidation Cache
+        run: aws cloudfront create-invalidation --distribution-id ${{ secrets.DEV_CF_DISTRIBUTION_ID }} --path "/*"
