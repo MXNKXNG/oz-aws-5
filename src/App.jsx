@@ -18,6 +18,7 @@ function App() {
       </div>
       <h1>AWS</h1>
       <h2>Login Feature</h2>
+      <h2>Bug Fix</h2>
       <div className="card">
         <button onClick={() => setCount((count) => count + 1)}>
           count is {count}
